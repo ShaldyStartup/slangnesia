@@ -1,0 +1,9 @@
+/tmp/
+/uploads/
+
+/config/app.php
+/config/database.php
+
+*.log
+.DS_Store
+Thumbs.db

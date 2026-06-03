@@ -1,0 +1,33 @@
+RewriteEngine On
+
+# Keep one public hostname in production, but avoid forcing this during local XAMPP development.
+RewriteCond %{HTTP_HOST} ^www\.slangnesia\.com$ [NC]
+RewriteRule ^ https://slangnesia.com%{REQUEST_URI} [R=301,L]
+
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Do not rewrite real files or directories.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Public clean routes.
+RewriteRule ^sitemap\.xml$ sitemap.php [L,QSA]
+RewriteRule ^search/?$ search.php [L,QSA]
+RewriteRule ^trending/?$ trending.php [L,QSA]
+RewriteRule ^submit/?$ submit_slang.php [L,QSA]
+RewriteRule ^login/?$ login.php [L,QSA]
+RewriteRule ^register/?$ register.php [L,QSA]
+RewriteRule ^logout/?$ logout.php [L,QSA]
+RewriteRule ^profile/?$ profile.php [L,QSA]
+RewriteRule ^profile/edit/?$ profile_edit.php [L,QSA]
+RewriteRule ^auth/google/?$ auth_google.php [L,QSA]
+RewriteRule ^auth/google/callback/?$ auth_google_callback.php [L,QSA]
+RewriteRule ^category/?$ category.php [L,QSA]
+RewriteRule ^category/([^/]+)/?$ category.php?slug=$1 [L,QSA,NC]
+RewriteRule ^slang/([^/]+)/?$ slang_detail.php?slug=$1 [L,QSA,NC]
+
+# Admin dashboard can stay under /admin/.
+RewriteRule ^admin/?$ admin/dashboard.php [L,QSA]
