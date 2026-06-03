@@ -443,6 +443,105 @@ a {
     border: 1px solid var(--sn-border);
 }
 
+.review-import-table table {
+    min-width: 2800px;
+}
+
+.review-import-table th,
+.review-import-table td {
+    vertical-align: top;
+    white-space: normal;
+    background: #fff;
+}
+
+.review-import-table td {
+    min-width: 88px;
+}
+
+.review-import-table th:nth-child(1),
+.review-import-table td:nth-child(1) {
+    position: sticky;
+    left: 0;
+    min-width: 64px;
+    width: 64px;
+    z-index: 4;
+}
+
+.review-import-table th:nth-child(2),
+.review-import-table td:nth-child(2) {
+    position: sticky;
+    left: 64px;
+    min-width: 72px;
+    width: 72px;
+    z-index: 4;
+}
+
+.review-import-table th:nth-child(3),
+.review-import-table td:nth-child(3) {
+    position: sticky;
+    left: 136px;
+    min-width: 96px;
+    width: 96px;
+    z-index: 4;
+    box-shadow: 10px 0 12px -10px rgba(26, 43, 89, 0.14);
+}
+
+.review-import-table thead th:nth-child(1),
+.review-import-table thead th:nth-child(2),
+.review-import-table thead th:nth-child(3) {
+    z-index: 5;
+}
+
+.review-import-table .form-check-input {
+    margin-top: 0.45rem;
+}
+
+.review-import-table .import-field {
+    width: 100%;
+}
+
+.review-import-table textarea.import-field {
+    resize: vertical;
+    line-height: 1.45;
+}
+
+.review-import-table .import-field-compact {
+    min-height: 72px;
+    max-height: 120px;
+}
+
+.review-import-table .import-field-sm {
+    min-width: 140px;
+}
+
+.review-import-table .import-field-md {
+    min-width: 200px;
+}
+
+.review-import-table .import-field-lg {
+    min-width: 260px;
+}
+
+.review-import-table .import-field-xl {
+    min-width: 320px;
+}
+
+.review-import-table .import-field-select {
+    min-width: 170px;
+}
+
+.review-import-table .review-validation-box {
+    min-width: 260px;
+    max-width: 320px;
+    max-height: 120px;
+    overflow: auto;
+    line-height: 1.45;
+}
+
+.review-import-table .review-validation-box ul {
+    padding-right: 0.5rem;
+}
+
 /* Subtle load animation for core sections and cards */
 main > section,
 .detail-main-card,

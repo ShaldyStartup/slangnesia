@@ -545,6 +545,198 @@ function search_page_url(array $params = []): string
     return $base . '?' . http_build_query($params);
 }
 
+function normalize_import_header(string $value): string
+{
+    $value = preg_replace('/^\xEF\xBB\xBF/', '', $value) ?? $value;
+    return strtolower(trim($value));
+}
+
+function import_allowed_formality_levels(): array
+{
+    return ['sangat_informal', 'informal', 'netral', 'semi_formal'];
+}
+
+function import_allowed_sensitivity_levels(): array
+{
+    return ['aman', 'kasar', 'vulgar', 'ofensif', 'sensitif'];
+}
+
+function import_allowed_confidence_levels(): array
+{
+    return ['verified', 'community_accepted', 'emerging', 'disputed'];
+}
+
+function import_allowed_statuses(): array
+{
+    return ['pending', 'published', 'rejected', 'archived'];
+}
+
+function import_effective_slug(array $row): string
+{
+    $rawSlug = trim((string) ($row['slug'] ?? ''));
+    if ($rawSlug !== '') {
+        return slugify($rawSlug);
+    }
+
+    $term = trim((string) ($row['term'] ?? ''));
+    if ($term === '') {
+        return '';
+    }
+
+    return slugify($term);
+}
+
+function parse_sources_field(string $value): array
+{
+    $items = [];
+    foreach (array_filter(array_map('trim', explode(';', $value))) as $part) {
+        $segments = array_map('trim', explode('|', $part, 2));
+        $label = $segments[0] ?? '';
+        $url = $segments[1] ?? '';
+        if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
+            continue;
+        }
+
+        $items[] = [
+            'label' => $label !== '' ? $label : source_label_from_url($url),
+            'url' => $url,
+            'type' => source_type_from_url($url),
+        ];
+    }
+
+    return $items;
+}
+
+function import_sources_has_warning(string $value): bool
+{
+    $value = trim($value);
+    if ($value === '') {
+        return false;
+    }
+
+    foreach (array_filter(array_map('trim', explode(';', $value))) as $part) {
+        $segments = array_map('trim', explode('|', $part, 2));
+        $url = $segments[1] ?? '';
+        if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function validate_import_row(array $row, array $existingSlugMap, array $fileSlugCounts, array $existingCategoryLookup, string $duplicateMode): array
+{
+    $messages = [];
+    $hasError = false;
+    $hasWarning = false;
+
+    $term = trim((string) ($row['term'] ?? ''));
+    $shortDefinition = trim((string) ($row['short_definition'] ?? ''));
+    $category = trim((string) ($row['category'] ?? ''));
+    $standardEquivalent = trim((string) ($row['standard_equivalent'] ?? ''));
+    $exampleSlang = trim((string) ($row['example_slang'] ?? ''));
+    $tags = trim((string) ($row['tags'] ?? ''));
+    $sources = trim((string) ($row['sources'] ?? ''));
+    $rawSlug = trim((string) ($row['slug'] ?? ''));
+    $effectiveSlug = import_effective_slug($row);
+
+    if ($term === '') {
+        $messages[] = 'Term wajib diisi.';
+        $hasError = true;
+    }
+
+    if ($shortDefinition === '') {
+        $messages[] = 'Short definition wajib diisi.';
+        $hasError = true;
+    }
+
+    if ($category === '') {
+        $messages[] = 'Kategori wajib diisi.';
+        $hasError = true;
+    }
+
+    if ($rawSlug === '' && $term !== '') {
+        $messages[] = 'Slug kosong, akan dibuat otomatis.';
+        $hasWarning = true;
+    }
+
+    if ($effectiveSlug !== '' && ($fileSlugCounts[$effectiveSlug] ?? 0) > 1) {
+        $messages[] = 'Slug duplikat dengan row lain di file import ini.';
+        $hasError = true;
+    }
+
+    if ($effectiveSlug !== '' && isset($existingSlugMap[$effectiveSlug])) {
+        if ($duplicateMode === 'update') {
+            $messages[] = 'Slug sudah ada di database, data existing akan diperbarui.';
+            $hasWarning = true;
+        } else {
+            $messages[] = 'Slug sudah ada di database, row ini akan dilewati saat import final.';
+            $hasWarning = true;
+        }
+    }
+
+    if (!in_array((string) ($row['formality_level'] ?? ''), import_allowed_formality_levels(), true)) {
+        $messages[] = 'Formality level tidak valid.';
+        $hasError = true;
+    }
+
+    if (!in_array((string) ($row['sensitivity_level'] ?? ''), import_allowed_sensitivity_levels(), true)) {
+        $messages[] = 'Sensitivity level tidak valid.';
+        $hasError = true;
+    }
+
+    if (!in_array((string) ($row['confidence_level'] ?? ''), import_allowed_confidence_levels(), true)) {
+        $messages[] = 'Confidence level tidak valid.';
+        $hasError = true;
+    }
+
+    if (!in_array((string) ($row['status'] ?? ''), import_allowed_statuses(), true)) {
+        $messages[] = 'Status tidak valid.';
+        $hasError = true;
+    }
+
+    if ($standardEquivalent === '') {
+        $messages[] = 'Padanan bahasa baku belum diisi.';
+        $hasWarning = true;
+    }
+
+    if ($exampleSlang === '') {
+        $messages[] = 'Contoh slang belum diisi.';
+        $hasWarning = true;
+    }
+
+    if ($sources === '') {
+        $messages[] = 'Sumber belum diisi.';
+        $hasWarning = true;
+    } elseif (import_sources_has_warning($sources)) {
+        $messages[] = 'Ada format sumber yang tidak lengkap atau URL tidak valid.';
+        $hasWarning = true;
+    }
+
+    if ($tags === '') {
+        $messages[] = 'Tags kosong.';
+        $hasWarning = true;
+    }
+
+    if ($category !== '') {
+        $categoryKey = slugify($category);
+        $categoryNameKey = strtolower($category);
+        if (!isset($existingCategoryLookup[$categoryKey]) && !isset($existingCategoryLookup[$categoryNameKey])) {
+            $messages[] = 'Kategori belum ada. Akan dibuat saat import final.';
+            $hasWarning = true;
+        }
+    }
+
+    $status = $hasError ? 'error' : ($hasWarning ? 'warning' : 'valid');
+
+    return [
+        'status' => $status,
+        'messages' => $messages,
+        'effective_slug' => $effectiveSlug,
+    ];
+}
+
 // Map source URLs to friendly labels for display on detail pages.
 function source_label_from_url(string $url): string
 {
